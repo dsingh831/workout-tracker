@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep's Workout Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a;padding:1rem;max-width:420px;margin:0 auto}
+.screen{display:none;padding:1rem 0}.screen.active{display:block}
+.card{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px}
+.label{font-size:12px;color:#666;margin-bottom:4px}.val{font-size:22px;font-weight:500;color:#1a1a1a}
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.metric{background:#f0f0f0;border-radius:8px;padding:12px}
+.btn{width:100%;padding:12px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;background:transparent;color:#1a1a1a;font-size:15px;cursor:pointer;margin-bottom:8px;text-align:left}
+.btn:active{transform:scale(0.98)}
+.btn-success{background:#1D9E75;color:#fff;border-color:#1D9E75;text-align:center;font-weight:500}
+.ex-card{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:8px;padding:12px;margin-bottom:8px}
+.ex-name{font-size:15px;font-weight:500;margin-bottom:8px;color:#1a1a1a}
+.set-row{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:13px;color:#666}
+.tag{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500}
+.tag-zone2{background:#E1F5EE;color:#085041}.tag-strength{background:#E6F1FB;color:#0C447C}
+.section-title{font-size:13px;font-weight:500;color:#666;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.04em}
+.status{font-size:13px;padding:10px 12px;border-radius:8px;margin-bottom:8px}
+.status-ok{background:#E1F5EE;color:#085041}.status-err{background:#FCEBEB;color:#791F1F}.status-info{background:#E6F1FB;color:#0C447C}
+select,textarea{width:100%;padding:10px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;background:#fff;color:#1a1a1a;font-size:14px;margin-bottom:8px}
+textarea{resize:none;height:60px;font-family:inherit}
+.divider{border:none;border-top:0.5px solid rgba(0,0,0,0.1);margin:12px 0}
+.back{font-size:13px;color:#666;cursor:pointer;margin-bottom:12px;display:inline-block;background:none;border:none;padding:0}
+.num-input{width:70px;padding:6px 8px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;background:#fff;color:#1a1a1a;font-size:14px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+h1{font-size:18px;font-weight:500;margin-bottom:4px}.sub{font-size:13px;color:#666;margin-bottom:1rem}
+</style>
+</head>
+<body>
+<div id="home" class="screen active">
+  <h1>Deep's Workout Tracker</h1>
+  <p class="sub">Mesocycle 1 &mdash; April 20 &ndash; May 24, 2026</p>
+  <div class="metric-grid">
+    <div class="metric"><div class="label">Mesocycle</div><div class="val">1</div></div>
+    <div class="metric"><div class="label">Week</div><div class="val" id="cur-week">1</div></div>
+    <div class="metric"><div class="label">Sessions logged</div><div class="val" id="session-count">0</div></div>
+    <div class="metric"><div class="label">Zone 2 target</div><div class="val" style="font-size:15px">138&ndash;147 BPM</div></div>
+  </div>
+  <p class="section-title">Log a session</p>
+  <button class="btn" onclick="startSession('Lower Body')">Monday &mdash; Lower body + cardio</button>
+  <button class="btn" onclick="startSession('Push')">Tuesday &mdash; Push + cardio</button>
+  <button class="btn" onclick="startSession('Pull')">Thursday &mdash; Pull + cardio</button>
+  <button class="btn" onclick="startSession('Cardio')">Saturday &mdash; Cardio only</button>
+  <hr class="divider">
+  <p class="section-title">Mesocycle 1 &mdash; cardio progression</p>
+  <div id="progression-table" class="card" style="font-size:13px;overflow-x:auto"></div>
+</div>
+
+<div id="session-screen" class="screen">
+  <button class="back" onclick="showHome()">&#8592; Back</button>
+  <p class="section-title" id="session-title"></p>
+  <div id="exercises-list"></div>
+  <div class="card">
+    <p class="section-title">Cardio</p>
+    <div class="row">
+      <span style="font-size:13px;color:#666;min-width:80px">Duration (min)</span>
+      <input type="number" id="cardio-duration" class="num-input" placeholder="0">
+      <span class="tag tag-zone2">Zone 2</span>
+    </div>
+    <div class="row">
+      <span style="font-size:13px;color:#666;min-width:80px">Avg BPM</span>
+      <input type="number" id="cardio-bpm" class="num-input" placeholder="0">
+    </div>
+    <div class="row">
+      <span style="font-size:13px;color:#666;min-width:80px">Incline</span>
+      <input type="number" id="cardio-incline" class="num-input" placeholder="1.0" step="0.5">
+    </div>
+  </div>
+  <div class="card">
+    <p class="section-title">Elbow comfort</p>
+    <select id="elbow-rating">
+      <option value="5">5 - No issues</option>
+      <option value="4">4 - Mild awareness</option>
+      <option value="3" selected>3 - Moderate discomfort</option>
+      <option value="2">2 - Significant pain</option>
+      <option value="1">1 - Skipped due to elbow</option>
+    </select>
+  </div>
+  <div class="card">
+    <p class="section-title">Notes</p>
+    <textarea id="session-notes" placeholder="How did the session feel?"></textarea>
+  </div>
+  <div id="sync-status"></div>
+  <button class="btn btn-success" onclick="saveSession()">Save + sync to Google Sheet</button>
+</div>
+
+<script>
+const SHEET_ID='1Bw-S9h3QHeJoadpJoHNOgtFZQebcVtktugZgyBEmEIc';
+const START_DATE=new Date('2026-04-20');
+const EXERCISES={'Lower Body':[{name:'Goblet squat',sets:3,defaultWeight:25,unit:'lbs'},{name:'Glute bridge machine',sets:3,defaultWeight:50,unit:'lbs'},{name:'Single leg deadlift',sets:3,defaultWeight:15,unit:'lbs (KB)'}],'Push':[{name:'Machine chest press',sets:3,defaultWeight:null,unit:'lbs'},{name:'Machine shoulder press',sets:3,defaultWeight:null,unit:'lbs'},{name:'Cable lateral raise',sets:3,defaultWeight:null,unit:'lbs'}],'Pull':[{name:'Machine row',sets:3,defaultWeight:null,unit:'lbs'},{name:'Lat pulldown',sets:3,defaultWeight:null,unit:'lbs'},{name:'Machine curl',sets:3,defaultWeight:null,unit:'lbs'}],'Cardio':[]};
+const CARDIO_TARGETS={'Lower Body':[15,18,20,22,25],'Push':[20,22,25,27,30],'Pull':[20,22,25,27,30],'Cardio':[30,33,35,38,40]};
+let currentSession=null;
+let sessionCount=parseInt(localStorage.getItem('mc1_sessionCount')||'0');
+let currentWeek=1;
+
+function getWeek(){const now=new Date();const diff=Math.floor((now-START_DATE)/(7*24*60*60*1000));return Math.min(Math.max(diff+1,1),5);}
+
+function init(){currentWeek=getWeek();document.getElementById('cur-week').textContent=currentWeek;document.getElementById('session-count').textContent=sessionCount;buildProgressionTable();}
+
+function buildProgressionTable(){const days=['Lower Body','Push','Pull','Cardio'];let html='<table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="text-align:left;padding:4px 6px;color:#666">Day</th>';[1,2,3,4,5].forEach(w=>{const a=w===currentWeek;html+=`<th style="padding:4px 6px;text-align:center;${a?'color:#1D9E75;font-weight:600':'color:#666'}">W${w}</th>`;});html+='</tr>';days.forEach(d=>{html+=`<tr><td style="padding:4px 6px;color:#1a1a1a;font-weight:500">${d==='Cardio'?'Sat Cardio':d}</td>`;[1,2,3,4,5].forEach(w=>{const a=w===currentWeek;html+=`<td style="padding:4px 6px;text-align:center;${a?'color:#1D9E75;font-weight:600':'color:#666'}">${CARDIO_TARGETS[d][w-1]}m</td>`;});html+='</tr>';});html+='</table>';document.getElementById('progression-table').innerHTML=html;}
+
+function startSession(type){currentSession={type,date:new Date().toISOString().split('T')[0],week:currentWeek};document.getElementById('session-title').textContent=`${type} — Week ${currentWeek}`;document.getElementById('cardio-duration').placeholder=CARDIO_TARGETS[type][currentWeek-1]+' (target)';document.getElementById('cardio-bpm').value='';document.getElementById('cardio-incline').value='';document.getElementById('session-notes').value='';document.getElementById('sync-status').innerHTML='';const list=document.getElementById('exercises-list');list.innerHTML='';const exs=EXERCISES[type];if(exs.length===0){list.innerHTML='<div class="card" style="color:#666;font-size:14px">Cardio-only day. Log your cardio below.</div>';}else{exs.forEach((ex,ei)=>{let setsHtml='';for(let s=0;s<ex.sets;s++){setsHtml+=`<div class="set-row"><span style="min-width:44px">Set ${s+1}</span><input type="number" id="w_${ei}_${s}" placeholder="${ex.defaultWeight||'wt'}" step="2.5" style="width:65px;padding:6px 8px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;font-size:13px"><span style="color:#999;font-size:11px">${ex.unit}</span><span style="margin:0 2px">x</span><input type="number" id="r_${ei}_${s}" placeholder="10" style="width:52px;padding:6px 8px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;font-size:13px"><span style="color:#999;font-size:11px">reps</span></div>`;}list.innerHTML+=`<div class="ex-card"><div class="ex-name">${ex.name} <span class="tag tag-strength">${ex.sets} sets</span></div>${setsHtml}</div>`;});}showScreen('session-screen');}
+
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function showHome(){showScreen('home');init();}
+
+async function saveSession(){const statusEl=document.getElementById('sync-status');statusEl.innerHTML='<div class="status status-info">Syncing to Google Sheet...</div>';const exs=EXERCISES[currentSession.type];const rows=[];const{date,week,type}=currentSession;const elbow=document.getElementById('elbow-rating').value;const notes=document.getElementById('session-notes').value;const cardioDur=document.getElementById('cardio-duration').value||'';const cardioBpm=document.getElementById('cardio-bpm').value||'';const cardioInc=document.getElementById('cardio-incline').value||'';exs.forEach((ex,ei)=>{for(let s=0;s<ex.sets;s++){const w=document.getElementById(`w_${ei}_${s}`)?.value||'';const r=document.getElementById(`r_${ei}_${s}`)?.value||'';rows.push([date,'Mesocycle 1',`Week ${week}`,type,ex.name,s+1,w,r,ex.unit,'','','',elbow,notes]);}});if(cardioDur){rows.push([date,'Mesocycle 1',`Week ${week}`,type,'Treadmill Zone 2','',cardioDur,'','min',cardioBpm,cardioInc,'Zone 2',elbow,notes]);}if(rows.length===0){statusEl.innerHTML='<div class="status status-err">Nothing to log. Fill in at least one set or cardio.</div>';return;}try{const res=await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/Sessions!A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({values:rows})});if(res.ok){sessionCount++;localStorage.setItem('mc1_sessionCount',sessionCount);statusEl.innerHTML='<div class="status status-ok">Synced. Session saved to Google Sheet.</div>';setTimeout(showHome,1500);}else{statusEl.innerHTML=`<div class="status status-err">Sync needs Google auth. Open the sheet first, then retry.</div><a href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit" target="_blank" style="font-size:13px;color:#0C447C;display:block;margin-top:6px">Open Google Sheet &#8599;</a>`;}}catch(e){statusEl.innerHTML='<div class="status status-err">Network error. Check your connection.</div>';}}
+
+init();
+</script>
+</body>
+</html>
